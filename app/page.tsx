@@ -4,6 +4,7 @@ import {Activity,Bell,ChevronDown,ChevronRight,Command,Compass,Plus,Search,Setti
 import {MarketChart} from "@/components/market-chart";
 import {AccountMenu} from "@/components/account-menu";
 import {createClient} from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 type Indicator="SMA 20"|"EMA 50";type DrawingTool="cursor"|"horizontal"|"trendline";
 type SavedLayout={id:string;name:string;symbol:string;timeframe:string;indicators:Indicator[]};
 const markets=[
@@ -11,18 +12,21 @@ const markets=[
 {symbol:"GBPUSD",name:"British Pound / U.S. Dollar",type:"Forex",price:"1.27184",change:"-0.12%",positive:false},
 {symbol:"USDJPY",name:"U.S. Dollar / Japanese Yen",type:"Forex",price:"151.284",change:"+0.24%",positive:true},
 {symbol:"XAUUSD",name:"Gold / U.S. Dollar",type:"Commodity",price:"2,361.40",change:"+0.42%",positive:true},
-{symbol:"BTCUSD",name:"Bitcoin / U.S. Dollar",type:"Crypto",price:"67,420.00",change:"-0.86%",positive:false},
-{symbol:"ETHUSD",name:"Ethereum / U.S. Dollar",type:"Crypto",price:"3,518.20",change:"+1.06%",positive:true},
+{symbol:"BTCUSDT",name:"Bitcoin / Tether",type:"Crypto",price:"67,420.00",change:"-0.86%",positive:false},
+{symbol:"ETHUSDT",name:"Ethereum / Tether",type:"Crypto",price:"3,518.20",change:"+1.06%",positive:true},
 {symbol:"US500",name:"S&P 500 Index",type:"Index",price:"5,284.60",change:"+0.31%",positive:true}];
 const frames=["1m","5m","15m","30m","1H","4H","1D","1W","1M"];
 export default function Home(){
  const [symbol,setSymbol]=useState("EURUSD"),[frame,setFrame]=useState("1H"),[search,setSearch]=useState(""),[searchOpen,setSearchOpen]=useState(false);
- const [watch,setWatch]=useState(["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSD"]),[tab,setTab]=useState("Watchlist");
+ const [watch,setWatch]=useState(["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSDT"]),[tab,setTab]=useState("Watchlist");
  const [indicators,setIndicators]=useState<Indicator[]>([]),[indicatorOpen,setIndicatorOpen]=useState(false),[drawOpen,setDrawOpen]=useState(false);
  const [tool,setTool]=useState<DrawingTool>("cursor"),[clearToken,setClearToken]=useState(0),[layouts,setLayouts]=useState<SavedLayout[]>([]),[layout,setLayout]=useState("");
  const [loaded,setLoaded]=useState(false),[watchOpen,setWatchOpen]=useState(true),[mobileTab,setMobileTab]=useState("Chart");
+ const [feedStatus,setFeedStatus]=useState<"live"|"historical"|"sample">("sample"),[livePrice,setLivePrice]=useState(0);
+ const supabase=createClient();
  useEffect(()=>{try{const l=localStorage.getItem("flowline-layouts");if(l)setLayouts(JSON.parse(l));const w=localStorage.getItem("flowline-watchlist");if(w)setWatch(JSON.parse(w));}catch{}setLoaded(true);},[]);
  useEffect(()=>{if(loaded){try{localStorage.setItem("flowline-layouts",JSON.stringify(layouts));localStorage.setItem("flowline-watchlist",JSON.stringify(watch));}catch{}}},[layouts,watch,loaded]);
+ useEffect(()=>{setFeedStatus("sample");setLivePrice(0);},[symbol,frame]);
  useEffect(()=>{
   if(!supabase)return;
   const sync=async(userId:string)=>{
@@ -31,8 +35,8 @@ export default function Home(){
    const cloudLayouts:SavedLayout[]=data.map((row:any)=>({id:row.id,name:row.name,symbol:row.payload?.symbol??"EURUSD",timeframe:row.payload?.timeframe??"1H",indicators:Array.isArray(row.payload?.indicators)?row.payload.indicators:[]}));
    if(cloudLayouts.length)setLayouts(cloudLayouts);
   };
-  supabase.auth.getUser().then((response)=>{if(response.data.user)void sync(response.data.user.id);});
-  const {data:authListener}=supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user)void sync(session.user.id);});
+  supabase.auth.getUser().then((response:{data:{user:{id:string}|null}})=>{if(response.data.user)void sync(response.data.user.id);});
+  const {data:authListener}=supabase.auth.onAuthStateChange((_event:AuthChangeEvent,session:Session|null)=>{if(session?.user)void sync(session.user.id);});
   return()=>authListener.subscription.unsubscribe();
  },[supabase]);
  const supabase=createClient();
@@ -44,19 +48,19 @@ export default function Home(){
  return <main className="platform-shell">
  <header className="app-topbar"><div className="brand-lockup"><div className="brand-symbol"><Activity size={18}/></div><span className="brand-name">flowline<span> markets</span></span><i className="brand-divider"/><button className="workspace-switch"><LayoutGrid size={14}/> Main workspace <ChevronDown size={13}/></button></div>
  <button className="command-search" onClick={()=>setSearchOpen(true)}><Search size={15}/><span>Search markets and tools</span><kbd><Command size={10}/> K</kbd></button>
- <div className="topbar-right"><span className="market-status"><i/> Market data preview</span><button className="top-icon" aria-label="Notifications"><Bell size={17}/></button><AccountMenu/></div></header>
+ <div className="topbar-right"><span className="market-status"><i/> {feedStatus==="live"?"Live Binance spot feed":feedStatus==="historical"?"Binance history · reconnecting":"FX, metals and indices are sample data"}</span><button className="top-icon" aria-label="Notifications"><Bell size={17}/></button><AccountMenu/></div></header>
  <div className="platform-body"><aside className="icon-rail"><button className="rail-icon active" aria-label="Charts"><CandlestickChart size={19}/></button><button className="rail-icon" aria-label="Explore" onClick={()=>setSearchOpen(true)}><Compass size={19}/></button><button className="rail-icon" aria-label="Watchlist" onClick={()=>setWatchOpen(v=>!v)}><Star size={19}/></button><div className="rail-grow"/><button className="rail-icon" aria-label="Settings"><Settings2 size={19}/></button></aside>
  <section className="work-area"><div className="workspace-heading"><div><div className="crumb">WORKSPACE <ChevronRight size={12}/> CHART</div><h1>Chart workspace</h1></div><div className="heading-actions"><span className="autosave">Saved on this device</span><button className="secondary-action" onClick={save}><Save size={14}/> Save layout</button></div></div>
  <div className={watchOpen?"trading-grid":"trading-grid watchlist-hidden"}><section className="chart-column">
- <div className="instrument-header"><div className="instrument-left"><div className="instrument-badge">{symbol[0]}</div><div><div className="instrument-title">{selected.symbol}<span>{selected.type}</span></div><div className="instrument-subtitle">{selected.name} · Sample instrument</div></div><button className="star-toggle" onClick={()=>toggleWatch(symbol)} aria-label="Toggle watchlist"><Star size={17} fill={watch.includes(symbol)?"#d7a83f":"none"}/></button></div><div className="instrument-price"><strong>{selected.price}</strong><span className={selected.positive?"positive":"negative"}>{selected.change}</span><small>Sample change</small></div></div>
- <div className="chart-panel"><div className="chart-toolbar"><div className="timeframe-list">{frames.map(f=><button key={f} className={frame===f?"timeframe active":"timeframe"} onClick={()=>setFrame(f)}>{f}</button>)}</div><div className="chart-actions"><span className="data-pill"><i/> SAMPLE</span>
+ <div className="instrument-header"><div className="instrument-left"><div className="instrument-badge">{symbol[0]}</div><div><div className="instrument-title">{selected.symbol}<span>{selected.type}</span></div><div className="instrument-subtitle">{selected.name} · {feedStatus==="live"?"Binance Spot":feedStatus==="historical"?"Binance historical":"Sample instrument"}</div></div><button className="star-toggle" onClick={()=>toggleWatch(symbol)} aria-label="Toggle watchlist"><Star size={17} fill={watch.includes(symbol)?"#d7a83f":"none"}/></button></div><div className="instrument-price"><strong>{livePrice>0&&(symbol==="BTCUSDT"||symbol==="ETHUSDT")?livePrice.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):selected.price}</strong><span className={selected.positive?"positive":"negative"}>{selected.change}</span><small>{livePrice>0?"Binance last price":"Sample change"}</small></div></div>
+ <div className="chart-panel"><div className="chart-toolbar"><div className="timeframe-list">{frames.map(f=><button key={f} className={frame===f?"timeframe active":"timeframe"} onClick={()=>setFrame(f)}>{f}</button>)}</div><div className="chart-actions"><span className="data-pill"><i/> {feedStatus==="live"?"LIVE":feedStatus==="historical"?"HISTORY":"SAMPLE"}</span>
  <div className="popover-anchor"><button className={indicatorOpen?"chart-action selected":"chart-action"} onClick={()=>setIndicatorOpen(v=>!v)}><span>Indicators</span><ChevronDown size={12}/></button>{indicatorOpen&&<div className="tool-popover"><div className="popover-label">OVERLAY INDICATORS</div>{(["SMA 20","EMA 50"] as Indicator[]).map(i=><button key={i} className="tool-option" onClick={()=>toggleIndicator(i)}><span className={indicators.includes(i)?"check-box checked":"check-box"}>{indicators.includes(i)&&<Check size={11}/>}</span>{i}</button>)}<p>Calculated from the displayed chart series.</p></div>}</div>
  <div className="popover-anchor"><button className={tool!=="cursor"?"chart-action selected":"chart-action"} onClick={()=>setDrawOpen(v=>!v)}><Pencil size={14}/><span>Draw</span><ChevronDown size={12}/></button>{drawOpen&&<div className="tool-popover"><div className="popover-label">DRAWING TOOLS</div><button className="tool-option" onClick={()=>{setTool("cursor");setDrawOpen(false)}}><MousePointer2 size={14}/> Cursor</button><button className="tool-option" onClick={()=>{setTool("horizontal");setDrawOpen(false)}}><Minus size={14}/> Horizontal line</button><button className="tool-option" onClick={()=>{setTool("trendline");setDrawOpen(false)}}><LineChart size={14}/> Trendline</button><button className="tool-option danger-option" onClick={()=>{setClearToken(v=>v+1);setDrawOpen(false)}}><Trash2 size={14}/> Clear drawings</button></div>}</div>
  <button className="chart-action panel-toggle" onClick={()=>setWatchOpen(v=>!v)} aria-label="Toggle watchlist"><PanelLeftClose size={15}/></button></div></div>
  {layouts.length>0&&<div className="saved-layout-row"><span>LAYOUT</span><select value={layout} onChange={e=>load(e.target.value)}><option value="">Current workspace</option>{layouts.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><button disabled={!layout} onClick={async()=>{if(supabase){const {data:{user}}=await supabase.auth.getUser();if(user)await supabase.from("chart_workspaces").delete().eq("id",layout).eq("user_id",user.id);}setLayouts(v=>v.filter(x=>x.id!==layout));setLayout("")}} aria-label="Delete layout"><Trash2 size={13}/></button></div>}
- <div className="chart-meta"><b>{symbol}</b><span>Illustrative OHLC series</span>{indicators.map(i=><span key={i} className={i==="SMA 20"?"sma-tag":"ema-tag"}>{i}</span>)}</div>
- <MarketChart symbol={symbol} timeframe={frame} indicators={indicators} drawingTool={tool} clearDrawingsToken={clearToken}/>
- <div className="chart-disclaimer"><span>Sample data only · Not a live or executable price feed</span><span>Lightweight Charts™</span></div></div>
+ <div className="chart-meta"><b>{symbol}</b><span>{feedStatus==="live"?"Binance live candles":feedStatus==="historical"?"Binance historical candles":"Illustrative OHLC series"}</span>{indicators.map(i=><span key={i} className={i==="SMA 20"?"sma-tag":"ema-tag"}>{i}</span>)}</div>
+ <MarketChart symbol={symbol} timeframe={frame} indicators={indicators} drawingTool={tool} clearDrawingsToken={clearToken} onFeedStatus={setFeedStatus} onPriceUpdate={setLivePrice}/>
+ <div className="chart-disclaimer"><span>{feedStatus==="live"?"Binance Spot live market data · BTC/USDT and ETH/USDT":feedStatus==="historical"?"Binance historical candles · Live stream reconnecting":"Sample data for this market · Not a live or executable price feed"}</span><span>Lightweight Charts™</span></div></div>
  <div className="bottom-panels"><section className="data-panel"><div className="panel-tabs">{["Watchlist","Markets"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="compact-market-list">{(tab==="Watchlist"?watchMarkets:markets).map(m=><button key={m.symbol} className={symbol===m.symbol?"compact-market active":"compact-market"} onClick={()=>setSymbol(m.symbol)}><span><b>{m.symbol}</b><small>{m.type}</small></span><strong>{m.price}</strong><em className={m.positive?"positive":"negative"}>{m.change}</em></button>)}{tab==="Watchlist"&&!watchMarkets.length&&<div className="empty-watch">Your watchlist is empty.</div>}</div></section>
  <section className="data-panel snapshot-panel"><div className="snapshot-heading"><b>Instrument details</b><small>Current chart configuration</small></div><div className="snapshot-rows"><div><span>Asset class</span><b>{selected.type}</b></div><div><span>Timeframe</span><b>{frame}</b></div><div><span>Indicators</span><b>{indicators.join(", ")||"None"}</b></div><div><span>Watchlist</span><b>{watch.includes(symbol)?"Added":"Not added"}</b></div></div><p className="feed-note">A licensed market-data connection is required before quotes can be called live.</p></section></div>
  </section>
