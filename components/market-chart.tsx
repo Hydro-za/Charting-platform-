@@ -122,7 +122,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
     const onChartClick = (param: { time?: unknown; point?: { x: number; y: number } }) => {
       const tool = drawingToolRef.current;
       if (tool === "cursor" || param.time === undefined || !param.point) return;
-      const price = candleSeries.coordinateToPrice(param.point.y);
+      const price = candleSeries.coordinateToPrice(param.point.y as never);
       if (price === null) return;
       const point = { time: Number(param.time), price };
       if (tool === "horizontal") {
