@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import {Activity,Bell,ChevronDown,ChevronRight,Command,Compass,Plus,Search,Settings2,Star,TrendingUp,X,Pencil,Save,Trash2,MousePointer2,Minus,LineChart,Check,LayoutGrid,CandlestickChart,PanelLeftClose,UserRound} from "lucide-react";
 import {MarketChart} from "@/components/market-chart";
 import {AccountMenu} from "@/components/account-menu";
+import {createClient} from "@/lib/supabase/client";
 type Indicator="SMA 20"|"EMA 50";type DrawingTool="cursor"|"horizontal"|"trendline";
 type SavedLayout={id:string;name:string;symbol:string;timeframe:string;indicators:Indicator[]};
 const markets=[
@@ -22,10 +23,23 @@ export default function Home(){
  const [loaded,setLoaded]=useState(false),[watchOpen,setWatchOpen]=useState(true),[mobileTab,setMobileTab]=useState("Chart");
  useEffect(()=>{try{const l=localStorage.getItem("flowline-layouts");if(l)setLayouts(JSON.parse(l));const w=localStorage.getItem("flowline-watchlist");if(w)setWatch(JSON.parse(w));}catch{}setLoaded(true);},[]);
  useEffect(()=>{if(loaded){try{localStorage.setItem("flowline-layouts",JSON.stringify(layouts));localStorage.setItem("flowline-watchlist",JSON.stringify(watch));}catch{}}},[layouts,watch,loaded]);
+ useEffect(()=>{
+  if(!supabase)return;
+  const sync=async(userId:string)=>{
+   const {data,error}=await supabase.from("chart_workspaces").select("id,name,payload").eq("user_id",userId).order("updated_at",{ascending:false});
+   if(error||!data)return;
+   const cloudLayouts:SavedLayout[]=data.map((row:any)=>({id:row.id,name:row.name,symbol:row.payload?.symbol??"EURUSD",timeframe:row.payload?.timeframe??"1H",indicators:Array.isArray(row.payload?.indicators)?row.payload.indicators:[]}));
+   if(cloudLayouts.length)setLayouts(cloudLayouts);
+  };
+  supabase.auth.getUser().then((response)=>{if(response.data.user)void sync(response.data.user.id);});
+  const {data:authListener}=supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user)void sync(session.user.id);});
+  return()=>authListener.subscription.unsubscribe();
+ },[supabase]);
+ const supabase=createClient();
  const selected=markets.find(m=>m.symbol===symbol)??markets[0],filtered=useMemo(()=>markets.filter(m=>(m.symbol+" "+m.name+" "+m.type).toLowerCase().includes(search.toLowerCase())),[search]),watchMarkets=markets.filter(m=>watch.includes(m.symbol));
  const toggleWatch=(s:string)=>setWatch(v=>v.includes(s)?v.filter(x=>x!==s):[...v,s]);
  const toggleIndicator=(i:Indicator)=>setIndicators(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i]);
- function save(){const name=window.prompt("Name this chart layout");if(!name?.trim())return;const item={id:String(Date.now()),name:name.trim(),symbol, timeframe:frame,indicators};setLayouts(v=>[...v,item]);setLayout(item.id);}
+ async function save(){const name=window.prompt("Name this chart layout");if(!name?.trim())return;const item={id:String(Date.now()),name:name.trim(),symbol,timeframe:frame,indicators};setLayouts(v=>[...v,item]);setLayout(item.id);if(supabase){const {data:{user}}=await supabase.auth.getUser();if(user){const {data,error}=await supabase.from("chart_workspaces").insert({user_id:user.id,name:item.name,payload:{symbol,timeframe:frame,indicators,watchlist:watch}}).select("id").single();if(!error&&data?.id){setLayouts(v=>v.map(x=>x.id===item.id?{...x,id:data.id}:x));setLayout(data.id);}}}}
  function load(id:string){setLayout(id);const item=layouts.find(x=>x.id===id);if(item){setSymbol(item.symbol);setFrame(item.timeframe);setIndicators(item.indicators);}}
  return <main className="platform-shell">
  <header className="app-topbar"><div className="brand-lockup"><div className="brand-symbol"><Activity size={18}/></div><span className="brand-name">flowline<span> markets</span></span><i className="brand-divider"/><button className="workspace-switch"><LayoutGrid size={14}/> Main workspace <ChevronDown size={13}/></button></div>
@@ -39,7 +53,7 @@ export default function Home(){
  <div className="popover-anchor"><button className={indicatorOpen?"chart-action selected":"chart-action"} onClick={()=>setIndicatorOpen(v=>!v)}><span>Indicators</span><ChevronDown size={12}/></button>{indicatorOpen&&<div className="tool-popover"><div className="popover-label">OVERLAY INDICATORS</div>{(["SMA 20","EMA 50"] as Indicator[]).map(i=><button key={i} className="tool-option" onClick={()=>toggleIndicator(i)}><span className={indicators.includes(i)?"check-box checked":"check-box"}>{indicators.includes(i)&&<Check size={11}/>}</span>{i}</button>)}<p>Calculated from the displayed chart series.</p></div>}</div>
  <div className="popover-anchor"><button className={tool!=="cursor"?"chart-action selected":"chart-action"} onClick={()=>setDrawOpen(v=>!v)}><Pencil size={14}/><span>Draw</span><ChevronDown size={12}/></button>{drawOpen&&<div className="tool-popover"><div className="popover-label">DRAWING TOOLS</div><button className="tool-option" onClick={()=>{setTool("cursor");setDrawOpen(false)}}><MousePointer2 size={14}/> Cursor</button><button className="tool-option" onClick={()=>{setTool("horizontal");setDrawOpen(false)}}><Minus size={14}/> Horizontal line</button><button className="tool-option" onClick={()=>{setTool("trendline");setDrawOpen(false)}}><LineChart size={14}/> Trendline</button><button className="tool-option danger-option" onClick={()=>{setClearToken(v=>v+1);setDrawOpen(false)}}><Trash2 size={14}/> Clear drawings</button></div>}</div>
  <button className="chart-action panel-toggle" onClick={()=>setWatchOpen(v=>!v)} aria-label="Toggle watchlist"><PanelLeftClose size={15}/></button></div></div>
- {layouts.length>0&&<div className="saved-layout-row"><span>LAYOUT</span><select value={layout} onChange={e=>load(e.target.value)}><option value="">Current workspace</option>{layouts.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><button disabled={!layout} onClick={()=>{setLayouts(v=>v.filter(x=>x.id!==layout));setLayout("")}} aria-label="Delete layout"><Trash2 size={13}/></button></div>}
+ {layouts.length>0&&<div className="saved-layout-row"><span>LAYOUT</span><select value={layout} onChange={e=>load(e.target.value)}><option value="">Current workspace</option>{layouts.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><button disabled={!layout} onClick={async()=>{if(supabase){const {data:{user}}=await supabase.auth.getUser();if(user)await supabase.from("chart_workspaces").delete().eq("id",layout).eq("user_id",user.id);}setLayouts(v=>v.filter(x=>x.id!==layout));setLayout("")}} aria-label="Delete layout"><Trash2 size={13}/></button></div>}
  <div className="chart-meta"><b>{symbol}</b><span>Illustrative OHLC series</span>{indicators.map(i=><span key={i} className={i==="SMA 20"?"sma-tag":"ema-tag"}>{i}</span>)}</div>
  <MarketChart symbol={symbol} timeframe={frame} indicators={indicators} drawingTool={tool} clearDrawingsToken={clearToken}/>
  <div className="chart-disclaimer"><span>Sample data only · Not a live or executable price feed</span><span>Lightweight Charts™</span></div></div>
