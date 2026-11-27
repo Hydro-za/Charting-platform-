@@ -1,192 +1,54 @@
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
-import {
-  Activity, Bell, ChevronDown, ChevronRight, Command, Compass, Plus, Search,
-  Settings2, SlidersHorizontal, Star, TrendingUp, X, Pencil, Save, Trash2,
-  MousePointer2, Minus, LineChart, Check,
-} from "lucide-react";
-import { MarketChart } from "@/components/market-chart";
-
-type Indicator = "SMA 20" | "EMA 50";
-type DrawingTool = "cursor" | "horizontal" | "trendline";
-type SavedLayout = { id: string; name: string; symbol: string; timeframe: string; indicators: Indicator[] };
-
-const markets = [
-  { symbol: "EURUSD", name: "Euro / U.S. Dollar", type: "Forex", price: "1.08432", change: "+0.18%", positive: true },
-  { symbol: "GBPUSD", name: "British Pound / U.S. Dollar", type: "Forex", price: "1.27184", change: "-0.12%", positive: false },
-  { symbol: "USDJPY", name: "U.S. Dollar / Japanese Yen", type: "Forex", price: "151.284", change: "+0.24%", positive: true },
-  { symbol: "XAUUSD", name: "Gold / U.S. Dollar", type: "Commodity", price: "2,361.40", change: "+0.42%", positive: true },
-  { symbol: "BTCUSD", name: "Bitcoin / U.S. Dollar", type: "Crypto", price: "67,420.00", change: "-0.86%", positive: false },
-  { symbol: "ETHUSD", name: "Ethereum / U.S. Dollar", type: "Crypto", price: "3,518.20", change: "+1.06%", positive: true },
-  { symbol: "US500", name: "S&P 500 Index", type: "Index", price: "5,284.60", change: "+0.31%", positive: true },
-];
-const timeframes = ["1m", "5m", "15m", "1H", "4H", "1D", "1W"];
-const layoutStorageKey = "chartspace-saved-layouts";
-
-export default function Home() {
-  const [activeSymbol, setActiveSymbol] = useState("EURUSD");
-  const [timeframe, setTimeframe] = useState("1H");
-  const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [watchlist, setWatchlist] = useState(["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "BTCUSD"]);
-  const [activeTab, setActiveTab] = useState("Watchlist");
-  const [indicators, setIndicators] = useState<Indicator[]>([]);
-  const [indicatorsOpen, setIndicatorsOpen] = useState(false);
-  const [drawingMenuOpen, setDrawingMenuOpen] = useState(false);
-  const [layoutsLoaded, setLayoutsLoaded] = useState(false);
-  const [drawingTool, setDrawingTool] = useState<DrawingTool>("cursor");
-  const [clearDrawingsToken, setClearDrawingsToken] = useState(0);
-  const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
-  const [layoutChoice, setLayoutChoice] = useState("");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(layoutStorageKey);
-      if (saved) setSavedLayouts(JSON.parse(saved) as SavedLayout[]);
-      setLayoutsLoaded(true);
-    } catch { setSavedLayouts([]); setLayoutsLoaded(true); }
-  }, []);
-
-  useEffect(() => {
-    if (!layoutsLoaded) return;
-    try { localStorage.setItem(layoutStorageKey, JSON.stringify(savedLayouts)); } catch { /* storage may be unavailable */ }
-  }, [savedLayouts, layoutsLoaded]);
-
-  const selected = markets.find((market) => market.symbol === activeSymbol) ?? markets[0];
-  const filteredMarkets = useMemo(
-    () => markets.filter((market) => `${market.symbol} ${market.name} ${market.type}`.toLowerCase().includes(search.toLowerCase())),
-    [search],
-  );
-  const watchlistMarkets = markets.filter((market) => watchlist.includes(market.symbol));
-
-  function toggleWatchlist(symbol: string) {
-    setWatchlist((current) => current.includes(symbol) ? current.filter((item) => item !== symbol) : [...current, symbol]);
-  }
-  function toggleIndicator(indicator: Indicator) {
-    setIndicators((current) => current.includes(indicator) ? current.filter((item) => item !== indicator) : [...current, indicator]);
-  }
-  function saveLayout() {
-    const name = window.prompt("Name this chart layout");
-    if (!name?.trim()) return;
-    const layout: SavedLayout = { id: `${Date.now()}`, name: name.trim(), symbol: activeSymbol, timeframe, indicators };
-    setSavedLayouts((current) => [...current, layout]);
-    setLayoutChoice(layout.id);
-  }
-  function loadLayout(id: string) {
-    setLayoutChoice(id);
-    const layout = savedLayouts.find((item) => item.id === id);
-    if (!layout) return;
-    setActiveSymbol(layout.symbol);
-    setTimeframe(layout.timeframe);
-    setIndicators(layout.indicators);
-    setDrawingTool("cursor");
-  }
-
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark"><Activity size={18} strokeWidth={2.5} /></div>
-          <span>chart<span className="brand-light">space</span></span>
-          <span className="brand-divider" />
-          <span className="workspace-label">Workspace</span>
-          <ChevronDown size={14} className="muted-icon" />
-        </div>
-        <div className="topbar-center">
-          <div className="global-search" onClick={() => setSearchOpen(true)} role="button" tabIndex={0} onKeyDown={(event) => event.key === "Enter" && setSearchOpen(true)}>
-            <Search size={15} /><span>Search markets, symbols...</span><kbd><Command size={10} /> K</kbd>
-          </div>
-        </div>
-        <div className="topbar-actions">
-          <button className="icon-button" aria-label="Notifications"><Bell size={17} /></button>
-          <button className="icon-button" aria-label="Settings"><Settings2 size={17} /></button>
-          <div className="avatar">D</div>
-        </div>
-      </header>
-
-      <div className="main-layout">
-        <aside className="rail">
-          <button className="rail-button active" aria-label="Charts"><TrendingUp size={19} /></button>
-          <button className="rail-button" aria-label="Explore"><Compass size={19} /></button>
-          <button className="rail-button" aria-label="Watchlist"><Star size={19} /></button>
-          <div className="rail-spacer" />
-          <button className="rail-button" aria-label="Settings"><Settings2 size={19} /></button>
-        </aside>
-
-        <section className="workspace">
-          <div className="page-heading">
-            <div><div className="eyebrow">MARKETS <ChevronRight size={12} /> CHARTING</div><h1>Market overview</h1><p>Your markets, one clear view.</p></div>
-            <button className="outline-button" onClick={() => setSearchOpen(true)}><Plus size={15} /> Add symbol</button>
-          </div>
-
-          <div className="market-strip">
-            <div className="market-identity">
-              <div className="symbol-icon">{activeSymbol.slice(0, 1)}</div>
-              <div><div className="symbol-title">{selected.symbol}<span className="market-type">{selected.type}</span></div><div className="symbol-name">{selected.name}</div></div>
-              <button className="tiny-icon" onClick={() => toggleWatchlist(activeSymbol)} aria-label="Toggle watchlist"><Star size={16} fill={watchlist.includes(activeSymbol) ? "#e6b64b" : "none"} color={watchlist.includes(activeSymbol) ? "#c99528" : "currentColor"} /></button>
-            </div>
-            <div className="price-summary"><strong>{selected.price}</strong><span className={selected.positive ? "positive" : "negative"}>{selected.change}</span><span className="price-period">24h</span></div>
-          </div>
-
-          <div className="chart-card">
-            <div className="chart-toolbar">
-              <div className="timeframe-group">
-                {timeframes.map((item) => <button key={item} className={timeframe === item ? "timeframe active" : "timeframe"} onClick={() => setTimeframe(item)}>{item}</button>)}
-              </div>
-              <div className="chart-tools">
-                <span className="demo-label"><span /> DEMO DATA</span>
-                <div className="tool-menu-wrap">
-                  <button className={indicatorsOpen ? "tool-button tool-active" : "tool-button"} onClick={() => setIndicatorsOpen((open) => !open)}><SlidersHorizontal size={15} /><span>Indicators</span><ChevronDown size={12} /></button>
-                  {indicatorsOpen && <div className="tool-popover"><div className="popover-title">OVERLAY INDICATORS</div>
-                    {(["SMA 20", "EMA 50"] as Indicator[]).map((indicator) => <button key={indicator} className="indicator-option" onClick={() => toggleIndicator(indicator)}><span className={indicators.includes(indicator) ? "indicator-check checked" : "indicator-check"}>{indicators.includes(indicator) && <Check size={11} />}</span><span>{indicator}</span></button>)}
-                    <p>Calculated from the displayed chart series.</p>
-                  </div>}
-                </div>
-                <div className="tool-menu-wrap">
-                  <button className={drawingTool !== "cursor" ? "tool-button tool-active" : "tool-button"} onClick={() => setDrawingMenuOpen((open) => !open)}><Pencil size={15} /><span>Draw</span><ChevronDown size={12} /></button>
-                  {drawingMenuOpen && <div className="tool-popover drawing-popover">
-                    <div className="popover-title">DRAWING TOOLS</div>
-                    <button className="indicator-option" onClick={() => { setDrawingTool("cursor"); setDrawingMenuOpen(false); }}><MousePointer2 size={14} /><span>Cursor</span>{drawingTool === "cursor" && <Check size={13} />}</button>
-                    <button className="indicator-option" onClick={() => { setDrawingTool("horizontal"); setDrawingMenuOpen(false); }}><Minus size={14} /><span>Horizontal line</span>{drawingTool === "horizontal" && <Check size={13} />}</button>
-                    <button className="indicator-option" onClick={() => { setDrawingTool("trendline"); setDrawingMenuOpen(false); }}><LineChart size={14} /><span>Trendline</span>{drawingTool === "trendline" && <Check size={13} />}</button>
-                    <button className="indicator-option clear-option" onClick={() => { setClearDrawingsToken((value) => value + 1); setDrawingMenuOpen(false); }}><Trash2 size={14} /><span>Clear drawings</span></button>
-                  </div>}
-                </div>
-                <button className="tool-button save-layout-button" onClick={saveLayout}><Save size={15} /><span>Save layout</span></button>
-              </div>
-            </div>
-            {savedLayouts.length > 0 && <div className="saved-layout-row"><span>LAYOUT</span><select aria-label="Load saved chart layout" value={layoutChoice} onChange={(event) => loadLayout(event.target.value)}><option value="">Current chart</option>{savedLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.name}</option>)}</select><button onClick={() => { if (layoutChoice) { setSavedLayouts((current) => current.filter((layout) => layout.id !== layoutChoice)); setLayoutChoice(""); } }} disabled={!layoutChoice} aria-label="Delete selected saved layout"><Trash2 size={13} /></button></div>}
-            <div className="chart-legend"><span className="legend-symbol">{selected.symbol}</span><span className="legend-open">Illustrative OHLC series</span>{indicators.map((indicator) => <span key={indicator} className={indicator === "SMA 20" ? "indicator-legend sma-legend" : "indicator-legend ema-legend"}>{indicator}</span>)}</div>
-            <MarketChart symbol={activeSymbol} timeframe={timeframe} indicators={indicators} drawingTool={drawingTool} clearDrawingsToken={clearDrawingsToken} />
-            <div className="chart-footer"><span>Illustrative price history · Not live market data</span><span>Chart engine: Lightweight Charts</span></div>
-          </div>
-
-          <div className="lower-grid">
-            <section className="panel market-panel">
-              <div className="panel-heading"><div className="tab-list">{["Watchlist", "Markets"].map((tab) => <button key={tab} className={activeTab === tab ? "panel-tab active" : "panel-tab"} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div><button className="tiny-icon" onClick={() => setSearchOpen(true)} aria-label="Add to watchlist"><Plus size={16} /></button></div>
-              <div className="market-table">
-                <div className="table-head"><span>SYMBOL</span><span>LAST PRICE</span><span>24H</span></div>
-                {(activeTab === "Watchlist" ? watchlistMarkets : markets).map((market) => <button key={market.symbol} className={activeSymbol === market.symbol ? "market-row selected" : "market-row"} onClick={() => setActiveSymbol(market.symbol)}><span className="row-symbol"><span className="mini-market-icon">{market.symbol.slice(0, 1)}</span><span><b>{market.symbol}</b><small>{market.type}</small></span></span><span className="row-price">{market.price}</span><span className={market.positive ? "row-change positive" : "row-change negative"}>{market.change}</span></button>)}
-                {activeTab === "Watchlist" && watchlistMarkets.length === 0 && <div className="empty-state">Your watchlist is empty. Add a market to get started.</div>}
-              </div>
-            </section>
-            <section className="panel overview-panel">
-              <div className="panel-heading"><div><h2>Market snapshot</h2><p>Quick view of the selected market</p></div><button className="tiny-icon"><ChevronRight size={16} /></button></div>
-              <div className="snapshot-content">
-                <div className="snapshot-line"><span>Asset class</span><b>{selected.type}</b></div>
-                <div className="snapshot-line"><span>Selected timeframe</span><b>{timeframe}</b></div>
-                <div className="snapshot-line"><span>Active indicators</span><b>{indicators.length ? indicators.join(", ") : "None"}</b></div>
-                <div className="snapshot-line"><span>Watchlist status</span><b>{watchlist.includes(activeSymbol) ? "Added" : "Not added"}</b></div>
-                <div className="snapshot-note"><Activity size={15} /><span>Live quotes and exchange-specific data will be enabled after a market-data provider is configured.</span></div>
-              </div>
-            </section>
-          </div>
-          <footer className="app-footer"><span>Chartspace <span className="footer-dot">·</span> Phase 1 charting tools</span><span>Data shown is illustrative</span></footer>
-        </section>
-      </div>
-
-      {searchOpen && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setSearchOpen(false)}><div className="search-modal"><div className="search-modal-input"><Search size={17} /><input autoFocus placeholder="Search symbol, asset or market..." value={search} onChange={(event) => setSearch(event.target.value)} /><button onClick={() => { setSearchOpen(false); setSearch(""); }} aria-label="Close search"><X size={17} /></button></div><div className="search-caption">AVAILABLE MARKETS</div><div className="search-results">{filteredMarkets.map((market) => <div key={market.symbol} className="search-result" role="button" tabIndex={0} onClick={() => { setActiveSymbol(market.symbol); setSearchOpen(false); setSearch(""); }} onKeyDown={(event) => { if (event.key === "Enter") { setActiveSymbol(market.symbol); setSearchOpen(false); setSearch(""); } }}><span className="mini-market-icon">{market.symbol.slice(0, 1)}</span><span className="search-result-name"><b>{market.symbol}</b><small>{market.name}</small></span><span className="search-result-type">{market.type}</span><button className="result-star" onClick={(event) => { event.stopPropagation(); toggleWatchlist(market.symbol); }} aria-label="Toggle watchlist"><Star size={15} fill={watchlist.includes(market.symbol) ? "#e6b64b" : "none"} /></button></div>)}{filteredMarkets.length === 0 && <div className="empty-state">No matching markets found.</div>}</div><div className="search-modal-footer">Select a market to open its chart</div></div></div>}
-    </main>
-  );
+import {useEffect,useMemo,useState} from "react";
+import {Activity,Bell,ChevronDown,ChevronRight,Command,Compass,Plus,Search,Settings2,Star,TrendingUp,X,Pencil,Save,Trash2,MousePointer2,Minus,LineChart,Check,LayoutGrid,CandlestickChart,PanelLeftClose,UserRound} from "lucide-react";
+import {MarketChart} from "@/components/market-chart";
+import {AccountMenu} from "@/components/account-menu";
+type Indicator="SMA 20"|"EMA 50";type DrawingTool="cursor"|"horizontal"|"trendline";
+type SavedLayout={id:string;name:string;symbol:string;timeframe:string;indicators:Indicator[]};
+const markets=[
+{symbol:"EURUSD",name:"Euro / U.S. Dollar",type:"Forex",price:"1.08432",change:"+0.18%",positive:true},
+{symbol:"GBPUSD",name:"British Pound / U.S. Dollar",type:"Forex",price:"1.27184",change:"-0.12%",positive:false},
+{symbol:"USDJPY",name:"U.S. Dollar / Japanese Yen",type:"Forex",price:"151.284",change:"+0.24%",positive:true},
+{symbol:"XAUUSD",name:"Gold / U.S. Dollar",type:"Commodity",price:"2,361.40",change:"+0.42%",positive:true},
+{symbol:"BTCUSD",name:"Bitcoin / U.S. Dollar",type:"Crypto",price:"67,420.00",change:"-0.86%",positive:false},
+{symbol:"ETHUSD",name:"Ethereum / U.S. Dollar",type:"Crypto",price:"3,518.20",change:"+1.06%",positive:true},
+{symbol:"US500",name:"S&P 500 Index",type:"Index",price:"5,284.60",change:"+0.31%",positive:true}];
+const frames=["1m","5m","15m","30m","1H","4H","1D","1W","1M"];
+export default function Home(){
+ const [symbol,setSymbol]=useState("EURUSD"),[frame,setFrame]=useState("1H"),[search,setSearch]=useState(""),[searchOpen,setSearchOpen]=useState(false);
+ const [watch,setWatch]=useState(["EURUSD","GBPUSD","USDJPY","XAUUSD","BTCUSD"]),[tab,setTab]=useState("Watchlist");
+ const [indicators,setIndicators]=useState<Indicator[]>([]),[indicatorOpen,setIndicatorOpen]=useState(false),[drawOpen,setDrawOpen]=useState(false);
+ const [tool,setTool]=useState<DrawingTool>("cursor"),[clearToken,setClearToken]=useState(0),[layouts,setLayouts]=useState<SavedLayout[]>([]),[layout,setLayout]=useState("");
+ const [loaded,setLoaded]=useState(false),[watchOpen,setWatchOpen]=useState(true),[mobileTab,setMobileTab]=useState("Chart");
+ useEffect(()=>{try{const l=localStorage.getItem("flowline-layouts");if(l)setLayouts(JSON.parse(l));const w=localStorage.getItem("flowline-watchlist");if(w)setWatch(JSON.parse(w));}catch{}setLoaded(true);},[]);
+ useEffect(()=>{if(loaded){try{localStorage.setItem("flowline-layouts",JSON.stringify(layouts));localStorage.setItem("flowline-watchlist",JSON.stringify(watch));}catch{}}},[layouts,watch,loaded]);
+ const selected=markets.find(m=>m.symbol===symbol)??markets[0],filtered=useMemo(()=>markets.filter(m=>(m.symbol+" "+m.name+" "+m.type).toLowerCase().includes(search.toLowerCase())),[search]),watchMarkets=markets.filter(m=>watch.includes(m.symbol));
+ const toggleWatch=(s:string)=>setWatch(v=>v.includes(s)?v.filter(x=>x!==s):[...v,s]);
+ const toggleIndicator=(i:Indicator)=>setIndicators(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i]);
+ function save(){const name=window.prompt("Name this chart layout");if(!name?.trim())return;const item={id:String(Date.now()),name:name.trim(),symbol, timeframe:frame,indicators};setLayouts(v=>[...v,item]);setLayout(item.id);}
+ function load(id:string){setLayout(id);const item=layouts.find(x=>x.id===id);if(item){setSymbol(item.symbol);setFrame(item.timeframe);setIndicators(item.indicators);}}
+ return <main className="platform-shell">
+ <header className="app-topbar"><div className="brand-lockup"><div className="brand-symbol"><Activity size={18}/></div><span className="brand-name">flowline<span> markets</span></span><i className="brand-divider"/><button className="workspace-switch"><LayoutGrid size={14}/> Main workspace <ChevronDown size={13}/></button></div>
+ <button className="command-search" onClick={()=>setSearchOpen(true)}><Search size={15}/><span>Search markets and tools</span><kbd><Command size={10}/> K</kbd></button>
+ <div className="topbar-right"><span className="market-status"><i/> Market data preview</span><button className="top-icon" aria-label="Notifications"><Bell size={17}/></button><AccountMenu/></div></header>
+ <div className="platform-body"><aside className="icon-rail"><button className="rail-icon active" aria-label="Charts"><CandlestickChart size={19}/></button><button className="rail-icon" aria-label="Explore" onClick={()=>setSearchOpen(true)}><Compass size={19}/></button><button className="rail-icon" aria-label="Watchlist" onClick={()=>setWatchOpen(v=>!v)}><Star size={19}/></button><div className="rail-grow"/><button className="rail-icon" aria-label="Settings"><Settings2 size={19}/></button></aside>
+ <section className="work-area"><div className="workspace-heading"><div><div className="crumb">WORKSPACE <ChevronRight size={12}/> CHART</div><h1>Chart workspace</h1></div><div className="heading-actions"><span className="autosave">Saved on this device</span><button className="secondary-action" onClick={save}><Save size={14}/> Save layout</button></div></div>
+ <div className={watchOpen?"trading-grid":"trading-grid watchlist-hidden"}><section className="chart-column">
+ <div className="instrument-header"><div className="instrument-left"><div className="instrument-badge">{symbol[0]}</div><div><div className="instrument-title">{selected.symbol}<span>{selected.type}</span></div><div className="instrument-subtitle">{selected.name} · Sample instrument</div></div><button className="star-toggle" onClick={()=>toggleWatch(symbol)} aria-label="Toggle watchlist"><Star size={17} fill={watch.includes(symbol)?"#d7a83f":"none"}/></button></div><div className="instrument-price"><strong>{selected.price}</strong><span className={selected.positive?"positive":"negative"}>{selected.change}</span><small>Sample change</small></div></div>
+ <div className="chart-panel"><div className="chart-toolbar"><div className="timeframe-list">{frames.map(f=><button key={f} className={frame===f?"timeframe active":"timeframe"} onClick={()=>setFrame(f)}>{f}</button>)}</div><div className="chart-actions"><span className="data-pill"><i/> SAMPLE</span>
+ <div className="popover-anchor"><button className={indicatorOpen?"chart-action selected":"chart-action"} onClick={()=>setIndicatorOpen(v=>!v)}><span>Indicators</span><ChevronDown size={12}/></button>{indicatorOpen&&<div className="tool-popover"><div className="popover-label">OVERLAY INDICATORS</div>{(["SMA 20","EMA 50"] as Indicator[]).map(i=><button key={i} className="tool-option" onClick={()=>toggleIndicator(i)}><span className={indicators.includes(i)?"check-box checked":"check-box"}>{indicators.includes(i)&&<Check size={11}/>}</span>{i}</button>)}<p>Calculated from the displayed chart series.</p></div>}</div>
+ <div className="popover-anchor"><button className={tool!=="cursor"?"chart-action selected":"chart-action"} onClick={()=>setDrawOpen(v=>!v)}><Pencil size={14}/><span>Draw</span><ChevronDown size={12}/></button>{drawOpen&&<div className="tool-popover"><div className="popover-label">DRAWING TOOLS</div><button className="tool-option" onClick={()=>{setTool("cursor");setDrawOpen(false)}}><MousePointer2 size={14}/> Cursor</button><button className="tool-option" onClick={()=>{setTool("horizontal");setDrawOpen(false)}}><Minus size={14}/> Horizontal line</button><button className="tool-option" onClick={()=>{setTool("trendline");setDrawOpen(false)}}><LineChart size={14}/> Trendline</button><button className="tool-option danger-option" onClick={()=>{setClearToken(v=>v+1);setDrawOpen(false)}}><Trash2 size={14}/> Clear drawings</button></div>}</div>
+ <button className="chart-action panel-toggle" onClick={()=>setWatchOpen(v=>!v)} aria-label="Toggle watchlist"><PanelLeftClose size={15}/></button></div></div>
+ {layouts.length>0&&<div className="saved-layout-row"><span>LAYOUT</span><select value={layout} onChange={e=>load(e.target.value)}><option value="">Current workspace</option>{layouts.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><button disabled={!layout} onClick={()=>{setLayouts(v=>v.filter(x=>x.id!==layout));setLayout("")}} aria-label="Delete layout"><Trash2 size={13}/></button></div>}
+ <div className="chart-meta"><b>{symbol}</b><span>Illustrative OHLC series</span>{indicators.map(i=><span key={i} className={i==="SMA 20"?"sma-tag":"ema-tag"}>{i}</span>)}</div>
+ <MarketChart symbol={symbol} timeframe={frame} indicators={indicators} drawingTool={tool} clearDrawingsToken={clearToken}/>
+ <div className="chart-disclaimer"><span>Sample data only · Not a live or executable price feed</span><span>Lightweight Charts™</span></div></div>
+ <div className="bottom-panels"><section className="data-panel"><div className="panel-tabs">{["Watchlist","Markets"].map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</div><div className="compact-market-list">{(tab==="Watchlist"?watchMarkets:markets).map(m=><button key={m.symbol} className={symbol===m.symbol?"compact-market active":"compact-market"} onClick={()=>setSymbol(m.symbol)}><span><b>{m.symbol}</b><small>{m.type}</small></span><strong>{m.price}</strong><em className={m.positive?"positive":"negative"}>{m.change}</em></button>)}{tab==="Watchlist"&&!watchMarkets.length&&<div className="empty-watch">Your watchlist is empty.</div>}</div></section>
+ <section className="data-panel snapshot-panel"><div className="snapshot-heading"><b>Instrument details</b><small>Current chart configuration</small></div><div className="snapshot-rows"><div><span>Asset class</span><b>{selected.type}</b></div><div><span>Timeframe</span><b>{frame}</b></div><div><span>Indicators</span><b>{indicators.join(", ")||"None"}</b></div><div><span>Watchlist</span><b>{watch.includes(symbol)?"Added":"Not added"}</b></div></div><p className="feed-note">A licensed market-data connection is required before quotes can be called live.</p></section></div>
+ </section>
+ {watchOpen&&<aside className="watchlist-sidebar"><div className="watchlist-head"><div><b>Watchlist</b><small>{watchMarkets.length} symbols</small></div><button onClick={()=>setSearchOpen(true)} aria-label="Add symbol"><Plus size={16}/></button></div><div className="watchlist-columns"><span>SYMBOL</span><span>LAST</span></div>{watchMarkets.map(m=><button key={m.symbol} className={symbol===m.symbol?"watch-row active":"watch-row"} onClick={()=>setSymbol(m.symbol)}><span className="watch-symbol"><b>{m.symbol}</b><small>{m.type}</small></span><span className="watch-quote"><b>{m.price}</b><small className={m.positive?"positive":"negative"}>{m.change}</small></span></button>)}<button className="watch-add" onClick={()=>setSearchOpen(true)}><Plus size={14}/> Add symbol</button><div className="watchlist-foot">Illustrative quotes · Not live</div></aside>}</div>
+ <footer className="platform-footer"><span>Flowline Markets <i>·</i> Chart workspace</span><span>Simulated market data</span></footer></section></div>
+ <nav className="mobile-dock"><button className={mobileTab==="Chart"?"active":""} onClick={()=>setMobileTab("Chart")}><CandlestickChart size={18}/><span>Chart</span></button><button className={mobileTab==="Watchlist"?"active":""} onClick={()=>{setMobileTab("Watchlist");setWatchOpen(true)}}><Star size={18}/><span>Watchlist</span></button><button className={mobileTab==="Markets"?"active":""} onClick={()=>{setMobileTab("Markets");setSearchOpen(true)}}><Compass size={18}/><span>Markets</span></button><button className={mobileTab==="Account"?"active":""} onClick={()=>setMobileTab("Account")}><UserRound size={18}/><span>Account</span></button></nav>
+ {searchOpen&&<div className="modal-shade" onMouseDown={e=>e.target===e.currentTarget&&setSearchOpen(false)}><div className="market-search-modal"><div className="search-input-row"><Search size={17}/><input autoFocus placeholder="Search symbol or market..." value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>{setSearchOpen(false);setSearch("")}} aria-label="Close"><X size={17}/></button></div><div className="search-kicker">SYMBOL DIRECTORY · SAMPLE INSTRUMENTS</div><div className="search-list">{filtered.map(m=><div key={m.symbol} className="search-market" role="button" tabIndex={0} onClick={()=>{setSymbol(m.symbol);setSearchOpen(false);setSearch("")}} onKeyDown={e=>e.key==="Enter"&&setSymbol(m.symbol)}><span className="market-avatar">{m.symbol[0]}</span><span className="search-market-name"><b>{m.symbol}</b><small>{m.name}</small></span><span className="search-market-type">{m.type}</span><button onClick={e=>{e.stopPropagation();toggleWatch(m.symbol)}} aria-label="Toggle watchlist"><Star size={15} fill={watch.includes(m.symbol)?"#d7a83f":"none"}/></button></div>)}</div><div className="search-modal-foot">Market coverage expands when a data provider is connected.</div></div></div>}
+ </main>;
 }
