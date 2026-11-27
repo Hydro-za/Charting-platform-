@@ -15,7 +15,8 @@ type DrawingTool = "cursor" | "horizontal" | "trendline";
 type DrawingPoint = { time: number; price: number };
 type Drawing = { id: string; type: "horizontal" | "trendline"; points: DrawingPoint[] };
 type PriceCoordinateSeries = { priceToCoordinate: (price: number) => number | null; coordinateToPrice: (coordinate: number) => number | null };
-type Props = { symbol: string; timeframe: string; indicators: Indicator[]; drawingTool: DrawingTool; clearDrawingsToken: number };
+type Props = { symbol: string; timeframe: string; indicators: Indicator[]; drawingTool: DrawingTool; clearDrawingsToken: number; onFeedStatus?: (status: "live" | "sample") => void; onPriceUpdate?: (price: number) => void };
+type IndicatorSeries = { setData: (data: {time: UTCTimestamp; value: number}[]) => void; update: (data: {time: UTCTimestamp; value: number}) => void };
 
 function makeDemoCandles(symbol: string, timeframe: string) {
   const seed = [...symbol].reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -52,10 +53,10 @@ function calculateEma(data: ReturnType<typeof makeDemoCandles>, period: number) 
   }).filter((item): item is { time: UTCTimestamp; value: number } => item !== null);
 }
 
-export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearDrawingsToken }: Props) {
+export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearDrawingsToken, onFeedStatus, onPriceUpdate }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const priceSeriesRef = useRef<PriceCoordinateSeries | null>(null);
+  const priceSeriesRef = useRef<PriceCoordinateSeries | null>(null);\n  const callbacksRef = useRef({ onFeedStatus, onPriceUpdate });\n  callbacksRef.current = { onFeedStatus, onPriceUpdate };
   const drawingToolRef = useRef<DrawingTool>(drawingTool);
   const pendingPointRef = useRef<DrawingPoint | null>(null);
   const [drawings, setDrawings] = useState<Drawing[]>([]);
@@ -92,7 +93,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const chart = createChart(container, {
+    let liveCleanup = () => {};\n    const chart = createChart(container, {
       width: container.clientWidth,
       height: container.clientHeight || 440,
       layout: { background: { type: ColorType.Solid, color: "#ffffff" }, textColor: "#737b87", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 11 },
