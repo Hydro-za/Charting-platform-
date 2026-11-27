@@ -18,7 +18,7 @@ body{overflow-x:hidden}button,input,select{font:inherit}button{color:inherit;cur
 .topbar-right{display:flex;align-items:center;gap:13px;min-width:270px;justify-content:flex-end}
 .market-status{display:flex;align-items:center;gap:7px;color:#7e8996;font-size:10px;white-space:nowrap}
 .market-status i,.data-pill i{width:6px;height:6px;border-radius:50%;background:#d5a344;box-shadow:0 0 0 3px rgba(213,163,68,.12)}
-.market-status:has(+.top-icon) i{background:#18a875}
+.market-status.live i,.data-pill.live i{background:#18a875;box-shadow:0 0 0 3px rgba(24,168,117,.12)}.market-status.historical i,.data-pill.historical i{background:#d5a344}.market-status.sample i,.data-pill.sample i{background:#d5a344}
 .top-icon{height:34px;width:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#74808d}
 .top-icon:hover{background:var(--surface-3);color:var(--ink)}
 .account-trigger{height:36px;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#303945;font-size:11px;font-weight:600;box-shadow:0 1px 2px rgba(20,30,40,.03)}
