@@ -33,7 +33,8 @@ export default function Home(){
    const {data,error}=await supabase.from("chart_workspaces").select("id,name,payload").eq("user_id",userId).order("updated_at",{ascending:false});
    if(error||!data)return;
    const cloudLayouts:SavedLayout[]=data.map((row:any)=>({id:row.id,name:row.name,symbol:row.payload?.symbol??"EURUSD",timeframe:row.payload?.timeframe??"1H",indicators:Array.isArray(row.payload?.indicators)?row.payload.indicators:[]}));
-   if(cloudLayouts.length)setLayouts(cloudLayouts);\n   const savedWatchlist=data[0]?.payload?.watchlist;if(Array.isArray(savedWatchlist))setWatch(savedWatchlist);
+   if(cloudLayouts.length)setLayouts(cloudLayouts);
+   const savedWatchlist=data[0]?.payload?.watchlist;if(Array.isArray(savedWatchlist))setWatch(savedWatchlist);
   };
   supabase.auth.getUser().then((response:{data:{user:{id:string}|null}})=>{if(response.data.user)void sync(response.data.user.id);});
   const {data:authListener}=supabase.auth.onAuthStateChange((_event:AuthChangeEvent,session:Session|null)=>{if(session?.user)void sync(session.user.id);});
