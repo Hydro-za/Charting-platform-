@@ -22,7 +22,7 @@ function makeDemoCandles(symbol: string, timeframe: string) {
   const seed = [...symbol].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   let price = symbol.includes("BTC") ? 67400 : symbol.includes("ETH") ? 3520 : symbol.includes("XAU") ? 2360 : symbol.includes("JPY") ? 151.2 : symbol.includes("US500") ? 5280 : 1.084;
   const now = Math.floor(Date.now() / 1000);
-  const interval = timeframe === "1m" ? 60 : timeframe === "5m" ? 300 : timeframe === "15m" ? 900 : timeframe === "1H" ? 3600 : timeframe === "4H" ? 14400 : timeframe === "1D" ? 86400 : 604800;
+  const interval = timeframe === "1m" ? 60 : timeframe === "5m" ? 300 : timeframe === "15m" ? 900 : timeframe === "30m" ? 1800 : timeframe === "1H" ? 3600 : timeframe === "4H" ? 14400 : timeframe === "1D" ? 86400 : timeframe === "1M" ? 2592000 : 604800;
   const candles = [];
   for (let i = 90; i >= 0; i--) {
     const wave = Math.sin((i + seed) / 8) * price * 0.0015;
