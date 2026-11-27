@@ -25,7 +25,7 @@ export function AccountMenu({openRequest=0}:{openRequest?:number}){
  {message&&<div className="auth-message"><AlertCircle size={14}/>{message}</div>}
  <button className="account-primary" onClick={submit} disabled={busy||!email||password.length<8}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</button>
  <button className="auth-switch" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"New here? Create an account":"Already registered? Sign in"}</button>
- <div className="guest-note"><span/> Continue as guest without signing in. Guest charts remain on this device only.</div>
+ <button className="guest-continue" onClick={()=>setOpen(false)}>Continue as guest <span>Save charts on this device only</span></button>
  </>}
  </section></div>}</>;
 }
