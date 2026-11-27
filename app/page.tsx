@@ -39,7 +39,6 @@ export default function Home(){
   const {data:authListener}=supabase.auth.onAuthStateChange((_event:AuthChangeEvent,session:Session|null)=>{if(session?.user)void sync(session.user.id);});
   return()=>authListener.subscription.unsubscribe();
  },[supabase]);
- const supabase=createClient();
  const selected=markets.find(m=>m.symbol===symbol)??markets[0],filtered=useMemo(()=>markets.filter(m=>(m.symbol+" "+m.name+" "+m.type).toLowerCase().includes(search.toLowerCase())),[search]),watchMarkets=markets.filter(m=>watch.includes(m.symbol));
  const toggleWatch=(s:string)=>setWatch(v=>v.includes(s)?v.filter(x=>x!==s):[...v,s]);
  const toggleIndicator=(i:Indicator)=>setIndicators(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i]);
