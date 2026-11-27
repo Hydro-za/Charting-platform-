@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronRight, Command, Compass, Plus, Search,
   Settings2, SlidersHorizontal, Star, TrendingUp, X, Pencil, Save, Trash2,
@@ -34,7 +34,7 @@ export default function Home() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [indicatorsOpen, setIndicatorsOpen] = useState(false);
   const [drawingMenuOpen, setDrawingMenuOpen] = useState(false);
-  const layoutsLoadedRef = useMemo(() => ({ current: false }), []);
+  const layoutsLoadedRef = useRef(false);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("cursor");
   const [clearDrawingsToken, setClearDrawingsToken] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
