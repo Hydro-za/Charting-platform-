@@ -107,7 +107,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
       upColor: "#16a36a", downColor: "#e05252", borderUpColor: "#16a36a", borderDownColor: "#e05252", wickUpColor: "#16a36a", wickDownColor: "#e05252",
     });
     candleSeries.setData(candles);
-    priceSeriesRef.current = candleSeries;
+    priceSeriesRef.current = candleSeries as unknown as PriceCoordinateSeries;
     if (indicators.includes("SMA 20")) {
       const sma = chart.addSeries(LineSeries, { color: "#3978d5", lineWidth: 2, title: "SMA 20", lastValueVisible: true, priceLineVisible: false });
       sma.setData(calculateSma(candles, 20));
