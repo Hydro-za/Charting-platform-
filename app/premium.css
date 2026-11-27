@@ -1,0 +1,51 @@
+:root{--bg:#f3f4f6;--line:#e7e9ed;--ink:#171a20;--muted:#89919c;--blue:#416fd0}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+.topbar,.rail{background:rgba(255,255,255,.9);backdrop-filter:blur(20px)}
+.topbar{height:62px;border-bottom-color:var(--line)}
+.brand-mark{border-radius:9px;background:#171b22}
+.main-layout{min-height:calc(100vh - 62px)}
+.workspace{max-width:1760px;padding:25px 26px}
+.chart-card,.panel,.market-strip{border-radius:11px;border-color:var(--line)}
+.chart-card{overflow:visible}
+.chart-toolbar{height:47px}
+.chart-canvas{height:clamp(340px,48vw,560px)}
+.tool-popover,.search-modal{border-radius:12px;box-shadow:0 20px 55px #17203320}
+.account-trigger{height:34px;padding:0 10px;border:1px solid #e5e8ed;border-radius:8px;background:#fff;display:flex;align-items:center;gap:7px;color:#65707e;font-size:10px;font-weight:600}
+.account-initial{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#20252d;color:#fff;font-size:9px}
+.account-shade{position:fixed;inset:0;z-index:80;background:#141a2338;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.account-card{position:relative;width:min(410px,100%);padding:27px;background:#fffffff5;border:1px solid #e6e9ee;border-radius:18px;box-shadow:0 28px 80px #18202e33}
+.account-close{position:absolute;right:16px;top:16px;border:0;background:transparent;color:#8e97a3}
+.account-brand{display:flex;align-items:center;gap:9px;color:#697482;font:700 11px Manrope}
+.account-brand>div{height:30px;width:30px;border-radius:9px;background:#171b22;color:white;display:grid;place-items:center}
+.account-card h2{font:700 23px Manrope;letter-spacing:-.7px;margin:22px 0 5px}
+.account-description{margin:0 0 20px;color:#8b95a1;font-size:11px}
+.google-auth,.account-primary{height:42px;width:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:11px;font-weight:600}
+.google-auth{background:white;border:1px solid #e2e6eb}
+.account-primary{margin-top:14px;background:#171b22;border:1px solid #171b22;color:#fff}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:#a0a8b2;font-size:9px}
+.auth-divider span{height:1px;flex:1;background:#edf0f3}
+.auth-label{display:block;margin:12px 0 6px;color:#65707e;font-size:9px;font-weight:700}
+.auth-input{height:40px;border:1px solid #e5e8ed;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 11px;color:#9aa2ac}
+.auth-input input{min-width:0;flex:1;border:0;outline:0;background:transparent;font:11px 'DM Sans'}
+.auth-message{display:flex;gap:7px;margin-top:10px;padding:9px;background:#fff6f3;color:#a44f40;border-radius:7px;font-size:9px}
+.auth-switch{width:100%;border:0;background:transparent;color:#5577b8;font-size:10px;margin-top:13px}
+.guest-note,.account-benefit{display:flex;gap:8px;padding:12px;margin-top:15px;border-top:1px solid #eff1f4;color:#939ca7;font-size:9px;line-height:1.5}
+.account-benefit{background:#f6f8fb;border:0;border-radius:8px}
+.mobile-dock{display:none}
+@media(max-width:760px){
+ .topbar{height:56px;padding:0 12px}.brand{min-width:0;font-size:15px}
+ .brand-divider,.workspace-label,.brand>.muted-icon{display:none}
+ .topbar-center{justify-content:flex-end;padding:0 8px}
+ .global-search{width:35px;justify-content:center;padding:0;border:0;background:transparent}
+ .global-search span,.global-search kbd{display:none}
+ .topbar-actions{min-width:0;gap:4px}.topbar-actions .icon-button:nth-child(2){display:none}
+ .main-layout{min-height:calc(100vh - 56px)}.rail{display:none}
+ .workspace{padding:18px 10px 88px}
+ .chart-toolbar{padding:0 7px;height:43px}.timeframe{padding:6px 5px;font-size:9px}
+ .chart-tools{gap:2px}.tool-button{padding:5px}.tool-button span{display:none}
+ .chart-canvas{height:clamp(330px,105vw,440px)}
+ .lower-grid{grid-template-columns:1fr}.overview-panel{display:none}
+ .mobile-dock{position:fixed;z-index:35;left:10px;right:10px;bottom:max(9px,env(safe-area-inset-bottom));height:59px;display:grid;grid-template-columns:repeat(4,1fr);padding:5px 8px;background:#ffffffe8;backdrop-filter:blur(24px);border:1px solid #e0e4eae6;border-radius:16px;box-shadow:0 8px 28px #141c2820}
+ .mobile-dock button{border:0;background:transparent;color:#8c95a0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px}
+ .mobile-dock button.active{color:#3769c7;background:#edf2fc}
+}
