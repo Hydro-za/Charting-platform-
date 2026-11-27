@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Bell, ChevronDown, ChevronRight, Command, Compass, Plus, Search,
   Settings2, SlidersHorizontal, Star, TrendingUp, X, Pencil, Save, Trash2,
@@ -34,7 +34,7 @@ export default function Home() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [indicatorsOpen, setIndicatorsOpen] = useState(false);
   const [drawingMenuOpen, setDrawingMenuOpen] = useState(false);
-  const layoutsLoadedRef = useRef(false);
+  const [layoutsLoaded, setLayoutsLoaded] = useState(false);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("cursor");
   const [clearDrawingsToken, setClearDrawingsToken] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
@@ -44,14 +44,14 @@ export default function Home() {
     try {
       const saved = localStorage.getItem(layoutStorageKey);
       if (saved) setSavedLayouts(JSON.parse(saved) as SavedLayout[]);
-      layoutsLoadedRef.current = true;
+      setLayoutsLoaded(true);
     } catch { setSavedLayouts([]); layoutsLoadedRef.current = true; }
   }, []);
 
   useEffect(() => {
-    if (!layoutsLoadedRef.current) return;
+    if (!layoutsLoaded) return;
     try { localStorage.setItem(layoutStorageKey, JSON.stringify(savedLayouts)); } catch { /* storage may be unavailable */ }
-  }, [savedLayouts, layoutsLoadedRef]);
+  }, [savedLayouts, layoutsLoaded]);
 
   const selected = markets.find((market) => market.symbol === activeSymbol) ?? markets[0];
   const filteredMarkets = useMemo(
