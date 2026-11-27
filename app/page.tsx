@@ -127,10 +127,7 @@ export default function Home() {
             </div>
             <div className="chart-legend">
               <span className="legend-symbol">{selected.symbol}</span>
-              <span className="legend-open">O 1.08390</span>
-              <span className="legend-high">H 1.08510</span>
-              <span className="legend-low">L 1.08342</span>
-              <span className="legend-close">C {selected.price}</span>
+              <span className="legend-open">Illustrative OHLC series</span>
             </div>
             <MarketChart symbol={activeSymbol} timeframe={timeframe} />
             <div className="chart-footer">
@@ -184,9 +181,9 @@ export default function Home() {
             <div className="search-caption">AVAILABLE MARKETS</div>
             <div className="search-results">
               {filteredMarkets.map((market) => (
-                <button key={market.symbol} className="search-result" onClick={() => { setActiveSymbol(market.symbol); setSearchOpen(false); setSearch(""); }}>
+                <div key={market.symbol} className="search-result" role="button" tabIndex={0} onClick={() => { setActiveSymbol(market.symbol); setSearchOpen(false); setSearch(""); }} onKeyDown={(event) => { if (event.key === "Enter") { setActiveSymbol(market.symbol); setSearchOpen(false); setSearch(""); } }}>
                   <span className="mini-market-icon">{market.symbol.slice(0, 1)}</span><span className="search-result-name"><b>{market.symbol}</b><small>{market.name}</small></span><span className="search-result-type">{market.type}</span><button className="result-star" onClick={(event) => { event.stopPropagation(); toggleWatchlist(market.symbol); }} aria-label="Toggle watchlist"><Star size={15} fill={watchlist.includes(market.symbol) ? "#e6b64b" : "none"} /></button>
-                </button>
+                </div>
               ))}
               {filteredMarkets.length === 0 && <div className="empty-state">No matching markets found.</div>}
             </div>
