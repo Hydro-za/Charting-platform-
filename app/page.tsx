@@ -45,7 +45,7 @@ export default function Home() {
       const saved = localStorage.getItem(layoutStorageKey);
       if (saved) setSavedLayouts(JSON.parse(saved) as SavedLayout[]);
       setLayoutsLoaded(true);
-    } catch { setSavedLayouts([]); layoutsLoadedRef.current = true; }
+    } catch { setSavedLayouts([]); setLayoutsLoaded(true); }
   }, []);
 
   useEffect(() => {
