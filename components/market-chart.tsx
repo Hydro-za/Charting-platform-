@@ -61,7 +61,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [pendingPoint, setPendingPoint] = useState<DrawingPoint | null>(null);
   const [revision, setRevision] = useState(0);
-  const drawingsLoadedRef = useRef(false);
+  const [loadedDrawingKey, setLoadedDrawingKey] = useState<string | null>(null);
   const candles = useMemo(() => makeDemoCandles(symbol, timeframe), [symbol, timeframe]);
   const storageKey = `chartspace-drawings-${symbol}-${timeframe}`;
 
@@ -72,15 +72,15 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
     try {
       const saved = localStorage.getItem(storageKey);
       setDrawings(saved ? JSON.parse(saved) as Drawing[] : []);
-      drawingsLoadedRef.current = true;
-    } catch { setDrawings([]); drawingsLoadedRef.current = true; }
+      setLoadedDrawingKey(storageKey);
+    } catch { setDrawings([]); setLoadedDrawingKey(storageKey); }
     setPendingPoint(null);
   }, [storageKey]);
 
   useEffect(() => {
-    if (!drawingsLoadedRef.current) return;
+    if (loadedDrawingKey !== storageKey) return;
     try { localStorage.setItem(storageKey, JSON.stringify(drawings)); } catch { /* storage may be unavailable */ }
-  }, [drawings, storageKey]);
+  }, [drawings, storageKey, loadedDrawingKey]);
 
   useEffect(() => {
     if (clearDrawingsToken === 0) return;
