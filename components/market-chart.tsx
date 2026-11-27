@@ -15,7 +15,7 @@ type DrawingTool = "cursor" | "horizontal" | "trendline";
 type DrawingPoint = { time: number; price: number };
 type Drawing = { id: string; type: "horizontal" | "trendline"; points: DrawingPoint[] };
 type PriceCoordinateSeries = { priceToCoordinate: (price: number) => number | null; coordinateToPrice: (coordinate: number) => number | null };
-type Props = { symbol: string; timeframe: string; indicators: Indicator[]; drawingTool: DrawingTool; clearDrawingsToken: number; onFeedStatus?: (status: "live" | "sample") => void; onPriceUpdate?: (price: number) => void };
+type Props = { symbol: string; timeframe: string; indicators: Indicator[]; drawingTool: DrawingTool; clearDrawingsToken: number; onFeedStatus?: (status: "live" | "historical" | "sample") => void; onPriceUpdate?: (price: number) => void };
 type IndicatorSeries = { setData: (data: {time: UTCTimestamp; value: number}[]) => void; update: (data: {time: UTCTimestamp; value: number}) => void };
 
 function makeDemoCandles(symbol: string, timeframe: string) {
