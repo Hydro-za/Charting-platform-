@@ -15,7 +15,7 @@ export function AccountMenu(){
  {open&&<div className="account-shade" onMouseDown={e=>e.target===e.currentTarget&&setOpen(false)}><section className="account-card">
  <button className="account-close" onClick={()=>setOpen(false)} aria-label="Close"><X size={17}/></button>
  <div className="account-brand"><div><UserRound size={18}/></div><span>Flowline Markets</span></div>
- {user?<><h2>Your account</h2><p className="account-description">{user.email}</p><div className="account-benefit"><Cloud size={16}/><span>Signed in. Cloud workspace syncing will activate after the database connection is configured.</span></div><button className="account-primary" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<>
+ {user?<><h2>Your account</h2><p className="account-description">{user.email}</p><div className="account-benefit"><Cloud size={16}/><span>Your account is connected. Saved chart layouts sync to your account; guest work stays on this device.</span></div><button className="account-primary" onClick={signOut}><LogOut size={15}/> Sign out</button></>:<>
  <h2>{mode==="signin"?"Welcome back":"Create your account"}</h2><p className="account-description">Save your charts and access your workspace on other devices.</p>
  <button className="google-auth" onClick={google} disabled={busy}><Chrome size={16}/> Continue with Google</button>
  <div className="auth-divider"><span/>or use email<span/></div>
