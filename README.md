@@ -34,8 +34,8 @@ Before enabling live or historical feeds, choose a provider after checking asset
 
 ## Roadmap
 
-1. Core workspace and chart foundation
-2. Drawing tools, indicators, multi-pane layouts and saved charts
+1. Core workspace, chart foundation, drawing tools, two overlay indicators and saved layouts
+2. Expanded drawing library, more indicators, multi-pane layouts and cloud-synced chart templates
 3. Licensed historical/live data across asset classes
 4. Alerts, replay, backtesting and paper trading
 5. Journaling, risk tools, analytics and advanced workspaces
