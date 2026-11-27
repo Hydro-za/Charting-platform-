@@ -33,6 +33,8 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("Watchlist");
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [indicatorsOpen, setIndicatorsOpen] = useState(false);
+  const [drawingMenuOpen, setDrawingMenuOpen] = useState(false);
+  const layoutsLoadedRef = useMemo(() => ({ current: false }), []);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("cursor");
   const [clearDrawingsToken, setClearDrawingsToken] = useState(0);
   const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
@@ -42,12 +44,14 @@ export default function Home() {
     try {
       const saved = localStorage.getItem(layoutStorageKey);
       if (saved) setSavedLayouts(JSON.parse(saved) as SavedLayout[]);
-    } catch { setSavedLayouts([]); }
+      layoutsLoadedRef.current = true;
+    } catch { setSavedLayouts([]); layoutsLoadedRef.current = true; }
   }, []);
 
   useEffect(() => {
+    if (!layoutsLoadedRef.current) return;
     try { localStorage.setItem(layoutStorageKey, JSON.stringify(savedLayouts)); } catch { /* storage may be unavailable */ }
-  }, [savedLayouts]);
+  }, [savedLayouts, layoutsLoadedRef]);
 
   const selected = markets.find((market) => market.symbol === activeSymbol) ?? markets[0];
   const filteredMarkets = useMemo(
@@ -140,14 +144,14 @@ export default function Home() {
                   </div>}
                 </div>
                 <div className="tool-menu-wrap">
-                  <button className={drawingTool !== "cursor" ? "tool-button tool-active" : "tool-button"} onClick={() => setDrawingTool((tool) => tool === "cursor" ? "horizontal" : tool === "horizontal" ? "trendline" : "cursor")}><Pencil size={15} /><span>Draw</span><ChevronDown size={12} /></button>
-                  <div className="tool-popover drawing-popover">
+                  <button className={drawingTool !== "cursor" ? "tool-button tool-active" : "tool-button"} onClick={() => setDrawingMenuOpen((open) => !open)}><Pencil size={15} /><span>Draw</span><ChevronDown size={12} /></button>
+                  {drawingMenuOpen && <div className="tool-popover drawing-popover">
                     <div className="popover-title">DRAWING TOOLS</div>
-                    <button className="indicator-option" onClick={() => setDrawingTool("cursor")}><MousePointer2 size={14} /><span>Cursor</span>{drawingTool === "cursor" && <Check size={13} />}</button>
-                    <button className="indicator-option" onClick={() => setDrawingTool("horizontal")}><Minus size={14} /><span>Horizontal line</span>{drawingTool === "horizontal" && <Check size={13} />}</button>
-                    <button className="indicator-option" onClick={() => setDrawingTool("trendline")}><LineChart size={14} /><span>Trendline</span>{drawingTool === "trendline" && <Check size={13} />}</button>
-                    <button className="indicator-option clear-option" onClick={() => setClearDrawingsToken((value) => value + 1)}><Trash2 size={14} /><span>Clear drawings</span></button>
-                  </div>
+                    <button className="indicator-option" onClick={() => { setDrawingTool("cursor"); setDrawingMenuOpen(false); }}><MousePointer2 size={14} /><span>Cursor</span>{drawingTool === "cursor" && <Check size={13} />}</button>
+                    <button className="indicator-option" onClick={() => { setDrawingTool("horizontal"); setDrawingMenuOpen(false); }}><Minus size={14} /><span>Horizontal line</span>{drawingTool === "horizontal" && <Check size={13} />}</button>
+                    <button className="indicator-option" onClick={() => { setDrawingTool("trendline"); setDrawingMenuOpen(false); }}><LineChart size={14} /><span>Trendline</span>{drawingTool === "trendline" && <Check size={13} />}</button>
+                    <button className="indicator-option clear-option" onClick={() => { setClearDrawingsToken((value) => value + 1); setDrawingMenuOpen(false); }}><Trash2 size={14} /><span>Clear drawings</span></button>
+                  </div>}
                 </div>
                 <button className="tool-button save-layout-button" onClick={saveLayout}><Save size={15} /><span>Save layout</span></button>
               </div>
