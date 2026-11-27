@@ -56,7 +56,9 @@ function calculateEma(data: ReturnType<typeof makeDemoCandles>, period: number) 
 export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearDrawingsToken, onFeedStatus, onPriceUpdate }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const priceSeriesRef = useRef<PriceCoordinateSeries | null>(null);\n  const callbacksRef = useRef({ onFeedStatus, onPriceUpdate });\n  callbacksRef.current = { onFeedStatus, onPriceUpdate };
+  const priceSeriesRef = useRef<PriceCoordinateSeries | null>(null);
+  const callbacksRef = useRef({ onFeedStatus, onPriceUpdate });
+  callbacksRef.current = { onFeedStatus, onPriceUpdate };
   const drawingToolRef = useRef<DrawingTool>(drawingTool);
   const pendingPointRef = useRef<DrawingPoint | null>(null);
   const [drawings, setDrawings] = useState<Drawing[]>([]);
@@ -64,8 +66,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
   const [revision, setRevision] = useState(0);
   const [loadedDrawingKey, setLoadedDrawingKey] = useState<string | null>(null);
   const candles = useMemo(() => makeDemoCandles(symbol, timeframe), [symbol, timeframe]);
-  const storageKey = `chartspace-drawings-${symbol}-${timeframe}`;
-
+  const storageKey = "chartspace-drawings-" + symbol + "-" + timeframe;
   drawingToolRef.current = drawingTool;
   pendingPointRef.current = pendingPoint;
 
@@ -93,7 +94,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    let liveCleanup = () => {};\n    const chart = createChart(container, {
+    const chart = createChart(container, {
       width: container.clientWidth,
       height: container.clientHeight || 440,
       layout: { background: { type: ColorType.Solid, color: "#ffffff" }, textColor: "#737b87", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 11 },
@@ -109,16 +110,77 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
     });
     candleSeries.setData(candles);
     priceSeriesRef.current = candleSeries as unknown as PriceCoordinateSeries;
+    let smaSeries: IndicatorSeries | null = null;
+    let emaSeries: IndicatorSeries | null = null;
     if (indicators.includes("SMA 20")) {
       const sma = chart.addSeries(LineSeries, { color: "#3978d5", lineWidth: 2, title: "SMA 20", lastValueVisible: true, priceLineVisible: false });
       sma.setData(calculateSma(candles, 20));
+      smaSeries = sma as unknown as IndicatorSeries;
     }
     if (indicators.includes("EMA 50")) {
       const ema = chart.addSeries(LineSeries, { color: "#d59a32", lineWidth: 2, title: "EMA 50", lastValueVisible: true, priceLineVisible: false });
       ema.setData(calculateEma(candles, 50));
+      emaSeries = ema as unknown as IndicatorSeries;
     }
     chart.timeScale().fitContent();
     chartRef.current = chart;
+
+    let liveBars = candles.slice();
+    let emaBase = calculateEma(candles.slice(0, -1), 50).at(-1)?.value ?? candles.at(-1)?.close ?? 0;
+    let emaCurrent = emaBase;
+    let socket: WebSocket | null = null;
+    let disposed = false;
+    const controller = new AbortController();
+    const livePair = symbol === "BTCUSDT" || symbol === "ETHUSDT";
+    const intervalMap: Record<string, string> = { "1m":"1m", "5m":"5m", "15m":"15m", "30m":"30m", "1H":"1h", "4H":"4h", "1D":"1d", "1W":"1w", "1M":"1M" };
+
+    if (livePair) {
+      const interval = intervalMap[timeframe] ?? "1h";
+      const loadLive = async () => {
+        try {
+          const response = await fetch("https://data-api.binance.vision/api/v3/klines?symbol=" + symbol + "&interval=" + interval + "&limit=500", { signal: controller.signal, cache: "no-store" });
+          if (!response.ok) throw new Error("Binance historical candles unavailable");
+          const rows = await response.json() as (string | number)[][];
+          if (disposed || controller.signal.aborted) return;
+          liveBars = rows.map((row) => ({ time: Math.floor(Number(row[0]) / 1000) as UTCTimestamp, open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]) }));
+          candleSeries.setData(liveBars);
+          if (smaSeries) smaSeries.setData(calculateSma(liveBars, 20));
+          const emaData = calculateEma(liveBars, 50);
+          if (emaSeries) emaSeries.setData(emaData);
+          emaBase = calculateEma(liveBars.slice(0, -1), 50).at(-1)?.value ?? liveBars[0]?.close ?? 0;
+          emaCurrent = emaData.at(-1)?.value ?? emaBase;
+          chart.timeScale().fitContent();
+          callbacksRef.current.onFeedStatus?.("historical");
+          callbacksRef.current.onPriceUpdate?.(liveBars.at(-1)?.close ?? 0);
+          socket = new WebSocket("wss://data-stream.binance.vision/ws/" + symbol.toLowerCase() + "@kline_" + interval);
+          socket.onopen = () => { if (!disposed) callbacksRef.current.onFeedStatus?.("live"); };
+          socket.onmessage = (event) => {
+            const message = JSON.parse(event.data) as { k?: { t:number; o:string; h:string; l:string; c:string } };
+            if (!message.k || disposed) return;
+            const k = message.k;
+            const bar = { time: Math.floor(k.t / 1000) as UTCTimestamp, open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c) };
+            const previous = liveBars.at(-1);
+            if (previous && Number(previous.time) === Number(bar.time)) liveBars[liveBars.length - 1] = bar;
+            else { if (previous) emaBase = emaCurrent; liveBars.push(bar); }
+            candleSeries.update(bar);
+            const recent = liveBars.slice(-20);
+            if (smaSeries && recent.length === 20) smaSeries.update({ time: bar.time, value: recent.reduce((sum, item) => sum + item.close, 0) / 20 });
+            emaCurrent = bar.close * (2 / 51) + emaBase * (1 - 2 / 51);
+            if (emaSeries && liveBars.length >= 50) emaSeries.update({ time: bar.time, value: emaCurrent });
+            callbacksRef.current.onPriceUpdate?.(bar.close);
+            callbacksRef.current.onFeedStatus?.("live");
+          };
+          socket.onerror = () => { if (!disposed) callbacksRef.current.onFeedStatus?.("historical"); };
+          socket.onclose = () => { if (!disposed) callbacksRef.current.onFeedStatus?.("historical"); };
+        } catch {
+          if (!disposed && !controller.signal.aborted) callbacksRef.current.onFeedStatus?.("sample");
+        }
+      };
+      void loadLive();
+    } else {
+      callbacksRef.current.onFeedStatus?.("sample");
+      callbacksRef.current.onPriceUpdate?.(0);
+    }
 
     const onChartClick = (param: { time?: unknown; point?: { x: number; y: number } }) => {
       const tool = drawingToolRef.current;
@@ -127,14 +189,12 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
       if (price === null) return;
       const point = { time: Number(param.time), price };
       if (tool === "horizontal") {
-        setDrawings((current) => [...current, { id: `${Date.now()}-${current.length}`, type: "horizontal", points: [point] }]);
+        setDrawings((current) => [...current, { id: String(Date.now()) + "-" + current.length, type: "horizontal", points: [point] }]);
       } else {
         const first = pendingPointRef.current;
-        if (!first) {
-          pendingPointRef.current = point;
-          setPendingPoint(point);
-        } else {
-          setDrawings((current) => [...current, { id: `${Date.now()}-${current.length}`, type: "trendline", points: [first, point] }]);
+        if (!first) { pendingPointRef.current = point; setPendingPoint(point); }
+        else {
+          setDrawings((current) => [...current, { id: String(Date.now()) + "-" + current.length, type: "trendline", points: [first, point] }]);
           pendingPointRef.current = null;
           setPendingPoint(null);
         }
@@ -151,6 +211,9 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
     });
     observer.observe(container);
     return () => {
+      disposed = true;
+      controller.abort();
+      socket?.close();
       observer.disconnect();
       chart.unsubscribeClick(onChartClick);
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRangeChange);
@@ -170,7 +233,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
 
   return (
     <div className="chart-visual-wrap">
-      <div ref={containerRef} className="chart-canvas" aria-label={`Illustrative candlestick chart for ${symbol}`} />
+      <div ref={containerRef} className="chart-canvas" aria-label={"Candlestick chart for " + symbol} />
       <svg className="drawing-layer" width={width} height={height} key={revision} aria-hidden="true">
         {drawings.map((drawing) => {
           const first = coordinate(drawing.points[0]);
