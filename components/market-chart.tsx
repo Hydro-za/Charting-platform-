@@ -184,6 +184,7 @@ export function MarketChart({ symbol, timeframe, indicators, drawingTool, clearD
           return point ? <circle cx={point.x} cy={point.y} r="4" fill="#4779dc" /> : null;
         })()}
       </svg>
+      {drawingTool !== "cursor" && <div className="drawing-hint">{drawingTool === "horizontal" ? "Click the chart to place a horizontal level" : pendingPoint ? "Click a second point to finish the trendline" : "Click two points on the chart to draw a trendline"}</div>}
     </div>
   );
 }
